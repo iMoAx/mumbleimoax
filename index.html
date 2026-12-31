@@ -1,852 +1,1668 @@
 <!DOCTYPE html>
+
 <html lang="ru">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>&lt;3 — МАМБЛ</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #000000;
-      color: #ffffff;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      overflow: hidden;
-      user-select: none;
-      -webkit-text-size-adjust: 100%;
-      text-size-adjust: 100%;
-    }
+<meta charset="UTF-8" />
 
-    /* Стартовый экран (нужен для запуска звука на мобильных) */
-    #start-screen {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      background: #000000;
-      z-index: 20;
-      cursor: pointer;
-      transition: opacity 0.6s ease;
-    }
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 
-    #start-screen.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
+<title>&lt;3 — МАМБЛ</title>
 
-    .play-badge {
-      font-size: 46px;
-      font-weight: 800;
-      color: #ff2442;
-      text-shadow: 0 0 22px rgba(255, 36, 66, 0.75);
-      letter-spacing: 4px;
-      animation: softPulse 2s ease-in-out infinite;
-    }
+<style>
 
-    .play-hint {
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 13px;
-      color: #888888;
-      letter-spacing: 0.08em;
-    }
+{
+margin: 0;
 
-    /* Сцена анимации */
-    #stage {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000000;
-    }
+padding: 0;
 
-    #shape-box {
-      position: relative;
-      flex-shrink: 0;
-      transform-origin: center center;
-    }
+box-sizing: border-box;
 
-    .word {
-      position: absolute;
-      white-space: nowrap;
-      line-height: 1;
-      font-weight: 600;
-      pointer-events: none;
-      transform: translateY(-50%) scale(0.8);
-      opacity: 0;
-      color: #ffffff;
-      text-shadow:
-        0 0 10px rgba(255, 255, 255, 0.95),
-        0 0 20px rgba(255, 36, 66, 0.8);
-      transition:
-        opacity 0.16s ease-out,
-        transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-        color 0.75s ease-out,
-        text-shadow 0.75s ease-out;
-    }
+-webkit-tap-highlight-color: transparent;
 
-    .word.born {
-      opacity: 1;
-      transform: translateY(-50%) scale(1);
-    }
+}
 
-    .word.settled.t1 {
-      color: #ff2442;
-      text-shadow: 0 0 8px rgba(255, 36, 66, 0.65);
-    }
 
-    .word.settled.t2 {
-      color: #e61c38;
-      text-shadow: 0 0 6px rgba(230, 28, 56, 0.55);
-    }
 
-    .word.settled.t3 {
-      color: #ff3b57;
-      text-shadow: 0 0 9px rgba(255, 59, 87, 0.65);
-    }
+html, body {
 
-    @keyframes softPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.03); }
-    }
+width: 100%;
 
-    #stage.pulse {
-      animation: softPulse 2.4s ease-in-out infinite;
-    }
+height: 100%;
 
-    #measurer {
-      position: fixed;
-      top: -9999px;
-      left: -9999px;
-      visibility: hidden;
-      white-space: nowrap;
-      font-weight: 600;
-      line-height: 1;
-    }
+background: #000000;
 
-    /* Встроенный режим разметки таймингов (?sync=1) */
-    #sync-ui {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #0a0a0c;
-      z-index: 50;
-      padding: 20px;
-      overflow-y: auto;
-      font-family: 'Courier New', Courier, monospace;
-    }
+color: #ffffff;
 
-    #sync-ui.active {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      max-width: 560px;
-      margin: 0 auto;
-    }
+font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-    .sync-title {
-      color: #ff2442;
-      font-size: 16px;
-      font-weight: bold;
-    }
+overflow: hidden;
 
-    .sync-desc {
-      font-size: 12px;
-      color: #aaa;
-      line-height: 1.5;
-    }
+user-select: none;
 
-    #sync-input, #sync-output {
-      width: 100%;
-      min-height: 120px;
-      background: #141418;
-      color: #fff;
-      border: 1px solid #2b2b33;
-      border-radius: 6px;
-      padding: 10px;
-      font-family: inherit;
-      font-size: 13px;
-      user-select: text;
-    }
+}
 
-    .sync-controls {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
 
-    .sync-btn {
-      padding: 12px 16px;
-      background: #ff2442;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-    }
 
-    .sync-btn.secondary {
-      background: #25252e;
-    }
+/* Стартовый экран (нужен для запуска звука на мобильных) */
 
-    #tap-pad {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 28px 16px;
-      background: #180b0e;
-      border: 2px solid #ff2442;
-      border-radius: 10px;
-      cursor: pointer;
-      text-align: center;
-    }
+#start-screen {
 
-    #tap-pad.active {
-      display: flex;
-    }
+position: fixed;
 
-    #cur-word {
-      font-size: 28px;
-      font-weight: bold;
-      color: #fff;
-    }
+inset: 0;
 
-    #next-word {
-      font-size: 14px;
-      color: #888;
-    }
+display: flex;
 
-    #tap-progress {
-      font-size: 12px;
-      color: #ff6b81;
-    }
-  </style>
+flex-direction: column;
+
+align-items: center;
+
+justify-content: center;
+
+gap: 18px;
+
+background: #000000;
+
+z-index: 20;
+
+cursor: pointer;
+
+transition: opacity 0.6s ease;
+
+}
+
+
+
+#start-screen.hidden {
+
+opacity: 0;
+
+pointer-events: none;
+
+}
+
+
+
+.play-badge {
+
+font-size: 46px;
+
+font-weight: 800;
+
+color: #ff2442;
+
+text-shadow: 0 0 22px rgba(255, 36, 66, 0.75);
+
+letter-spacing: 4px;
+
+animation: softPulse 2s ease-in-out infinite;
+
+}
+
+
+
+.play-hint {
+
+font-family: 'Courier New', Courier, monospace;
+
+font-size: 13px;
+
+color: #888888;
+
+letter-spacing: 0.08em;
+
+}
+
+
+
+/* Сцена анимации */
+
+#stage {
+
+position: fixed;
+
+inset: 0;
+
+display: flex;
+
+align-items: center;
+
+justify-content: center;
+
+background: #000000;
+
+}
+
+
+
+#shape-box {
+
+position: relative;
+
+transform-origin: center center;
+
+}
+
+
+
+.word {
+
+position: absolute;
+
+white-space: nowrap;
+
+line-height: 1;
+
+font-weight: 600;
+
+pointer-events: none;
+
+transform: translateY(-50%) scale(0.8);
+
+opacity: 0;
+
+color: #ffffff;
+
+text-shadow:
+
+0 0 10px rgba(255, 255, 255, 0.95),
+
+0 0 20px rgba(255, 36, 66, 0.8);
+
+transition:
+
+opacity 0.16s ease-out,
+
+transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+
+color 0.75s ease-out,
+
+text-shadow 0.75s ease-out;
+
+}
+
+
+
+.word.born {
+
+opacity: 1;
+
+transform: translateY(-50%) scale(1);
+
+}
+
+
+
+.word.settled.t1 {
+
+color: #ff2442;
+
+text-shadow: 0 0 8px rgba(255, 36, 66, 0.65);
+
+}
+
+
+
+.word.settled.t2 {
+
+color: #e61c38;
+
+text-shadow: 0 0 6px rgba(230, 28, 56, 0.55);
+
+}
+
+
+
+.word.settled.t3 {
+
+color: #ff3b57;
+
+text-shadow: 0 0 9px rgba(255, 59, 87, 0.65);
+
+}
+
+
+
+@keyframes softPulse {
+
+0%, 100% { transform: scale(1); }
+
+50% { transform: scale(1.03); }
+
+}
+
+
+
+#shape-box.pulse {
+
+animation: softPulse 2.4s ease-in-out infinite;
+
+}
+
+
+
+#measurer {
+
+position: fixed;
+
+top: -9999px;
+
+left: -9999px;
+
+visibility: hidden;
+
+white-space: nowrap;
+
+font-weight: 600;
+
+line-height: 1;
+
+}
+
+
+
+/* Встроенный режим разметки таймингов (?sync=1) */
+
+#sync-ui {
+
+display: none;
+
+position: fixed;
+
+inset: 0;
+
+background: #0a0a0c;
+
+z-index: 50;
+
+padding: 20px;
+
+overflow-y: auto;
+
+font-family: 'Courier New', Courier, monospace;
+
+}
+
+
+
+#sync-ui.active {
+
+display: flex;
+
+flex-direction: column;
+
+gap: 14px;
+
+max-width: 560px;
+
+margin: 0 auto;
+
+}
+
+
+
+.sync-title {
+
+color: #ff2442;
+
+font-size: 16px;
+
+font-weight: bold;
+
+}
+
+
+
+.sync-desc {
+
+font-size: 12px;
+
+color: #aaa;
+
+line-height: 1.5;
+
+}
+
+
+
+#sync-input, #sync-output {
+
+width: 100%;
+
+min-height: 120px;
+
+background: #141418;
+
+color: #fff;
+
+border: 1px solid #2b2b33;
+
+border-radius: 6px;
+
+padding: 10px;
+
+font-family: inherit;
+
+font-size: 13px;
+
+user-select: text;
+
+}
+
+
+
+.sync-controls {
+
+display: flex;
+
+gap: 10px;
+
+flex-wrap: wrap;
+
+}
+
+
+
+.sync-btn {
+
+padding: 12px 16px;
+
+background: #ff2442;
+
+color: #fff;
+
+border: none;
+
+border-radius: 6px;
+
+font-family: inherit;
+
+font-size: 13px;
+
+font-weight: bold;
+
+cursor: pointer;
+
+}
+
+
+
+.sync-btn.secondary {
+
+background: #25252e;
+
+}
+
+
+
+#tap-pad {
+
+display: none;
+
+flex-direction: column;
+
+align-items: center;
+
+justify-content: center;
+
+gap: 10px;
+
+padding: 28px 16px;
+
+background: #180b0e;
+
+border: 2px solid #ff2442;
+
+border-radius: 10px;
+
+cursor: pointer;
+
+text-align: center;
+
+}
+
+
+
+#tap-pad.active {
+
+display: flex;
+
+}
+
+
+
+#cur-word {
+
+font-size: 28px;
+
+font-weight: bold;
+
+color: #fff;
+
+}
+
+
+
+#next-word {
+
+font-size: 14px;
+
+color: #888;
+
+}
+
+
+
+#tap-progress {
+
+font-size: 12px;
+
+color: #ff6b81;
+
+}
+
+</style>
+
 </head>
+
 <body>
 
-  <!-- Положи mp3 рядом с index.html и назови его song.mp3 -->
-  <audio id="audio" src="song.mp3" preload="auto"></audio>
-
-  <div id="start-screen">
-    <div class="play-badge">&lt;3</div>
-    <div class="play-hint">[ нажми, чтобы включить ]</div>
-  </div>
-
-  <div id="stage">
-    <div id="shape-box"></div>
-  </div>
-
-  <span id="measurer"></span>
-
-  <!-- Режим разметки: открывается если дописать ?sync=1 к адресу -->
-  <div id="sync-ui">
-    <div class="sync-title">Режим разметки таймингов (?sync=1)</div>
-    <div class="sync-desc">
-      1. Вставь нужный фрагмент текста песни (слова разделяются пробелами или переносами).<br>
-      2. Нажми «Начать запись» — включится song.mp3.<br>
-      3. Жми <b>Пробел</b> (на ПК) или тапай по красной зоне (на телефоне) в момент каждого слова.<br>
-      4. Скопируй готовый массив и вставь в <b>LYRICS_DATA</b> в коде.
-    </div>
-    <textarea id="sync-input" placeholder="Вставь сюда текст фрагмента песни..."></textarea>
-    <div class="sync-controls">
-      <button class="sync-btn" id="sync-start" type="button">Начать запись</button>
-      <button class="sync-btn secondary" id="sync-stop" type="button">Стоп / Готово</button>
-      <button class="sync-btn secondary" id="sync-copy" type="button">Скопировать массив</button>
-    </div>
-    <div id="tap-pad">
-      <div id="tap-progress">0 / 0</div>
-      <div id="cur-word">—</div>
-      <div id="next-word">далее: —</div>
-    </div>
-    <textarea id="sync-output" readonly placeholder="Здесь появится готовый массив LYRICS_DATA..."></textarea>
-  </div>
-
-  <script>
-    const LYRICS_DATA = [
-      { t: 9.61, w: "Тупая" },
-      { t: 10.05, w: "сука" },
-      { t: 10.42, w: "будто" },
-      { t: 10.79, w: "питекантроп" },
-      { t: 11.21, w: "На" },
-      { t: 11.53, w: "мне" },
-      { t: 11.68, w: "мобильный" },
-      { t: 11.94, w: "костюм" },
-      { t: 12.26, w: "это" },
-      { t: 12.36, w: "Гандам" },
-      { t: 12.79, w: "Барби" },
-      { t: 13.09, w: "как" },
-      { t: 13.18, w: "бэндо" },
-      { t: 13.48, w: "в" },
-      { t: 13.55, w: "ней" },
-      { t: 13.88, w: "вся" },
-      { t: 13.97, w: "моя" },
-      { t: 14.29, w: "банда" },
-      { t: 14.36, w: "Я" },
-      { t: 14.68, w: "поебал" },
-      { t: 14.96, w: "и" },
-      { t: 15.03, w: "съебал" },
-      { t: 15.31, w: "будто" },
-      { t: 15.38, w: "фантом" },
-      { t: 15.95, w: "эй" },
-      { t: 16.3, w: "Молодой" },
-      { t: 16.68, w: "Стиви" },
-      { t: 17.07, w: "Уандер" },
-      { t: 17.47, w: "эй" },
-      { t: 17.82, w: "Ты" },
-      { t: 17.92, w: "с" },
-      { t: 18.1, w: "членом" },
-      { t: 18.18, w: "во" },
-      { t: 18.49, w: "рту" },
-      { t: 18.55, w: "это" },
-      { t: 18.99, w: "мамбл" },
-      { t: 19.39, w: "эй" },
-      { t: 19.59, w: "Курим" },
-      { t: 20.06, w: "дурь" },
-      { t: 20.16, w: "дурим" },
-      { t: 20.24, w: "дур" },
-      { t: 20.92, w: "Иди" },
-      { t: 20.99, w: "на" },
-      { t: 21.06, w: "хуй" },
-      { t: 21.75, w: "гандон" },
-      { t: 22.16, w: "Тупая" },
-      { t: 22.44, w: "сука" },
-      { t: 22.85, w: "будто" },
-      { t: 23.23, w: "питекантроп" },
-      { t: 23.68, w: "На" },
-      { t: 23.86, w: "мне" },
-      { t: 24.09, w: "мобильный" },
-      { t: 24.37, w: "костюм" },
-      { t: 24.51, w: "это" },
-      { t: 24.84, w: "Гандам" },
-      { t: 25.24, w: "Барби" },
-      { t: 25.51, w: "как" },
-      { t: 25.62, w: "бэндо" },
-      { t: 25.87, w: "в" },
-      { t: 26, w: "ней" },
-      { t: 26.28, w: "вся" },
-      { t: 26.38, w: "моя" },
-      { t: 26.58, w: "банда" },
-      { t: 26.67, w: "Я" },
-      { t: 27.02, w: "поебал" },
-      { t: 27.23, w: "и" },
-      { t: 27.44, w: "съебал" },
-      { t: 27.56, w: "будто" },
-      { t: 27.75, w: "фантом" },
-      { t: 28.43, w: "эй" },
-      { t: 28.73, w: "Молодой" },
-      { t: 29.13, w: "Стиви" },
-      { t: 29.49, w: "Уандер" },
-      { t: 29.87, w: "эй" },
-      { t: 30.22, w: "Ты" },
-      { t: 30.36, w: "с" },
-      { t: 30.54, w: "членом" },
-      { t: 30.65, w: "во" },
-      { t: 31.05, w: "рту" },
-      { t: 31.26, w: "это" },
-      { t: 31.36, w: "мамбл" },
-      { t: 31.54, w: "эй" },
-      { t: 31.88, w: "Курим" },
-      { t: 32.04, w: "дурь" },
-      { t: 32.63, w: "дурим" },
-      { t: 32.75, w: "дур" },
-      { t: 33.37, w: "Иди" },
-      { t: 33.53, w: "на" },
-      { t: 33.6, w: "хуй" },
-      { t: 34.21, w: "гандон" },
-      { t: 34.6, w: "Молодой" },
-      { t: 34.85, w: "Гон" },
-      { t: 34.99, w: "Фладд" },
-      { t: 35.46, w: "У" },
-      { t: 35.62, w: "меня" },
-      { t: 35.78, w: "шлюх" },
-      { t: 35.94, w: "склад" },
-      { t: 36.18, w: "Выебал" },
-      { t: 36.48, w: "твой" },
-      { t: 36.67, w: "сквад" },
-      { t: 36.9, w: "Сунул" },
-      { t: 37.09, w: "руку" },
-      { t: 37.28, w: "снял" },
-      { t: 37.46, w: "клад" },
-      { t: 37.71, w: "Ненаход" },
-      { t: 38.08, w: "как" },
-      { t: 38.26, w: "так" },
-      { t: 38.5, w: "Иди" },
-      { t: 38.7, w: "на" },
-      { t: 38.82, w: "хуй" },
-      { t: 38.9, w: "мудак" },
-      { t: 39.06, w: "Я" },
-      { t: 39.61, w: "стреляю" },
-      { t: 39.8, w: "Бах" },
-      { t: 40.01, w: "бах" },
-      { t: 40.27, w: "Ты" },
-      { t: 40.41, w: "базаришь" },
-      { t: 40.59, w: "Ква" },
-      { t: 40.85, w: "ква" },
-      { t: 41.14, w: "Мне" },
-      { t: 41.25, w: "нужна" },
-      { t: 41.5, w: "шкура" },
-      { t: 41.66, w: "щас" },
-      { t: 41.77, w: "каменный" },
-      { t: 41.99, w: "век" },
-      { t: 42.38, w: "Сунул" },
-      { t: 42.55, w: "в" },
-      { t: 42.71, w: "пещеру" },
-      { t: 42.87, w: "свой" },
-      { t: 43.08, w: "каменный" },
-      { t: 43.16, w: "хер" },
-      { t: 43.27, w: "Фотки" },
-      { t: 44.05, w: "летят" },
-      { t: 44.42, w: "ко" },
-      { t: 44.68, w: "мне" },
-      { t: 45, w: "прямо" },
-      { t: 45.11, w: "в" },
-      { t: 45.3, w: "директ" },
-      { t: 45.5, w: "Стоп" },
-      { t: 45.87, w: "ей" },
-      { t: 46.01, w: "даже" },
-      { t: 46.24, w: "17-ти" },
-      { t: 46.65, w: "нет" },
-      { t: 47.05, w: "Воу" },
-      { t: 47.44, w: "воу" },
-      { t: 47.81, w: "воу" },
-      { t: 48.21, w: "воу" },
-      { t: 48.61, w: "Я" },
-      { t: 48.79, w: "мохнатый" },
-      { t: 48.98, w: "мамонт" },
-      { t: 49.17, w: "покажи" },
-      { t: 49.39, w: "мне" },
-      { t: 49.57, w: "свой" },
-      { t: 49.76, w: "флоу" },
-      { t: 50.2, w: "С" },
-      { t: 50.39, w: "пулемёта" },
-      { t: 50.58, w: "пули" },
-      { t: 50.74, w: "поливаю" },
-      { t: 50.93, w: "в" },
-      { t: 51.1, w: "ебло" },
-      { t: 51.32, w: "Пидор" },
-      { t: 52, w: "пиздит" },
-      { t: 52.34, w: "но" },
-      { t: 52.63, w: "на" },
-      { t: 52.82, w: "деле" },
-      { t: 52.93, w: "ссыкло" },
-      { t: 53.32, w: "Пидор" },
-      { t: 53.54, w: "базарит" },
-      { t: 53.82, w: "как" },
-      { t: 54.22, w: "сучка" },
-      { t: 54.39, w: "эй" },
-      { t: 54.86, w: "Сука" },
-      { t: 55.2, w: "захлопни" },
-      { t: 55.6, w: "ебучку" },
-      { t: 55.96, w: "эй" },
-      { t: 56.43, w: "Рэп-каннибал" },
-      { t: 56.79, w: "я" },
-      { t: 57.15, w: "ебал" },
-      { t: 57.54, w: "это" },
-      { t: 57.91, w: "мясо" },
-      { t: 58.21, w: "Но" },
-      { t: 58.31, w: "я" },
-      { t: 58.45, w: "не" },
-      { t: 58.63, w: "про" },
-      { t: 58.74, w: "твою" },
-      { t: 58.9, w: "пизду" },
-      { t: 59.15, w: "м" },
-      { t: 59.29, w: "Что" },
-      { t: 59.57, w: "м" }
-    ];
-
-    // Если трек должен стартовать не с 0-й секунды, укажи секунду:
-    const AUDIO_START_OFFSET = 3;
-
-    const audio = document.getElementById("audio");
-    const startScreen = document.getElementById("start-screen");
-    const shapeBox = document.getElementById("shape-box");
-    const measurer = document.getElementById("measurer");
-    const tones = ["t1", "t2", "t3"];
-
-    const isSyncMode = new URLSearchParams(window.location.search).get("sync") === "1";
-
-    function measureWidth(text, fontSize) {
-      measurer.style.fontSize = `${fontSize}px`;
-      measurer.textContent = text;
-      return measurer.getBoundingClientRect().width;
-    }
-
-    // Векторная маска для "<" с ровной горизонтальной нижней чертой
-    function createLessMask(width, height) {
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-
-      const stroke = height * 0.145;
-
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = stroke;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "miter";
-      ctx.miterLimit = 6;
-
-      ctx.beginPath();
-      ctx.moveTo(width * 0.39, height * 0.21);
-      ctx.lineTo(width * 0.09, height * 0.78);
-      ctx.lineTo(width * 0.43, height * 0.78);
-      ctx.stroke();
-
-      return ctx.getImageData(0, 0, width, height).data;
-    }
-
-    // Векторная маска для "3" с чётким отступом справа от "<"
-    function createThreeMask(width, height) {
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-
-      const stroke = height * 0.145;
-
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = stroke;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      ctx.beginPath();
-      ctx.moveTo(width * 0.61, height * 0.24);
-      ctx.bezierCurveTo(
-        width * 0.66, height * 0.12,
-        width * 0.89, height * 0.13,
-        width * 0.89, height * 0.31
-      );
-      ctx.bezierCurveTo(
-        width * 0.89, height * 0.43,
-        width * 0.79, height * 0.49,
-        width * 0.68, height * 0.49
-      );
-      ctx.bezierCurveTo(
-        width * 0.81, height * 0.49,
-        width * 0.91, height * 0.56,
-        width * 0.91, height * 0.69
-      );
-      ctx.bezierCurveTo(
-        width * 0.91, height * 0.86,
-        width * 0.66, height * 0.87,
-        width * 0.60, height * 0.75
-      );
-      ctx.stroke();
-
-      return ctx.getImageData(0, 0, width, height).data;
-    }
-
-    // Горизонтальные отрезки внутри маски на высоте y
-    function getMaskSegments(data, width, height, y) {
-      const row = Math.round(y);
-      if (row < 0 || row >= height) return [];
-
-      const segments = [];
-      let inSpan = false;
-      let startX = 0;
-
-      for (let x = 0; x < width; x++) {
-        const alpha = data[(row * width + x) * 4 + 3];
-        if (alpha > 128 && !inSpan) {
-          inSpan = true;
-          startX = x;
-        } else if (alpha <= 128 && inSpan) {
-          inSpan = false;
-          if (x - startX >= 8) segments.push([startX, x]);
-        }
-      }
-      if (inSpan && width - startX >= 8) {
-        segments.push([startX, width]);
-      }
-      return segments;
-    }
-
-    // Укладка слов в маски "<" и "3" без пропусков узких участков
-    function tryPackWords(words, maskLeft, maskRight, width, height, fontSize) {
-      const rowStep = fontSize * 1.15;
-      const minGap = fontSize * 0.34;
-      const segments = [];
-
-      for (const mask of [maskLeft, maskRight]) {
-        for (let y = fontSize * 0.6; y < height - fontSize * 0.6; y += rowStep) {
-          const segs = getMaskSegments(mask, width, height, y);
-          for (const [l, r] of segs) {
-            segments.push({ l, r, y });
-          }
-        }
-      }
-
-      const placed = [];
-      let wIdx = 0;
-      let segIdx = 0;
-
-      while (wIdx < words.length && segIdx < segments.length) {
-        const seg = segments[segIdx];
-        const segW = seg.r - seg.l;
-        const rowItems = [];
-        let usedW = 0;
-
-        while (wIdx < words.length) {
-          const wordText = words[wIdx].w;
-          const ww = measureWidth(wordText, fontSize);
-          const needed = rowItems.length === 0 ? ww : usedW + minGap + ww;
-
-          if (needed <= segW) {
-            rowItems.push({ ...words[wIdx], width: ww, fontSize });
-            usedW = needed;
-            wIdx++;
-          } else {
-            break;
-          }
-        }
-
-        // Если длинное слово не влезло в узкую линию — не пропускаем строку, а поджимаем слово
-        if (rowItems.length === 0 && wIdx < words.length) {
-          const wordText = words[wIdx].w;
-          const ww = measureWidth(wordText, fontSize);
-          const fitRatio = (segW * 0.96) / ww;
-
-          if (fitRatio < 0.58) return null;
-
-          const localSize = fontSize * fitRatio;
-          const localW = measureWidth(wordText, localSize);
-          rowItems.push({ ...words[wIdx], width: localW, fontSize: localSize });
-          wIdx++;
-        }
-
-        if (rowItems.length > 0) {
-          if (rowItems.length === 1) {
-            const it = rowItems[0];
-            placed.push({
-              ...it,
-              x: seg.l + (segW - it.width) / 2,
-              y: seg.y
-            });
-          } else {
-            const totalW = rowItems.reduce((s, it) => s + it.width, 0);
-            const maxGap = fontSize * 1.1;
-            let gap = (segW - totalW) / (rowItems.length - 1);
-            let curX = seg.l;
-
-            if (gap > maxGap) {
-              gap = maxGap;
-              curX = seg.l + (segW - (totalW + gap * (rowItems.length - 1))) / 2;
-            }
-
-            for (const it of rowItems) {
-              placed.push({ ...it, x: curX, y: seg.y });
-              curX += it.width + gap;
-            }
-          }
-        }
-
-        segIdx++;
-      }
-
-      return wIdx === words.length ? placed : null;
-    }
-
-    function buildShapeLayout(words) {
-      // Считаем раскладку на фиксированном холсте 720x420 (как на ПК) и масштабируем под экран
-      const baseW = 720;
-      const baseH = 420;
-
-      shapeBox.style.width = `${baseW}px`;
-      shapeBox.style.height = `${baseH}px`;
-
-      function applyScale() {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const scale = Math.min((vw * 0.94) / baseW, (vh * 0.78) / baseH, 1.15);
-        shapeBox.style.transform = `scale(${scale.toFixed(4)})`;
-      }
-
-      applyScale();
-      window.addEventListener("resize", applyScale);
-
-      const maskLeft = createLessMask(baseW, baseH);
-      const maskRight = createThreeMask(baseW, baseH);
-
-      let lo = 4.0;
-      let hi = 24.0;
-      let best = null;
-
-      for (let i = 0; i < 16; i++) {
-        const mid = (lo + hi) / 2;
-        const attempt = tryPackWords(words, maskLeft, maskRight, baseW, baseH, mid);
-        if (attempt) {
-          best = attempt;
-          lo = mid;
-        } else {
-          hi = mid;
-        }
-      }
-
-      return best || [];
-    }
-
-    function spawnWord(item) {
-      const el = document.createElement("span");
-      const tone = tones[Math.floor(Math.random() * tones.length)];
-      el.className = `word ${tone}`;
-      el.textContent = item.w;
-      el.style.left = `${item.x.toFixed(1)}px`;
-      el.style.top = `${item.y.toFixed(1)}px`;
-      el.style.fontSize = `${item.fontSize.toFixed(2)}px`;
-      shapeBox.appendChild(el);
-
-      requestAnimationFrame(() => {
-        el.classList.add("born");
-        setTimeout(() => el.classList.add("settled"), 110);
-      });
-    }
-
-    // Основной режим воспроизведения
-    if (!isSyncMode) {
-      let started = false;
-
-      startScreen.addEventListener("click", async () => {
-        if (started) return;
-        started = true;
-        startScreen.classList.add("hidden");
-
-        const placed = buildShapeLayout(LYRICS_DATA);
-        let nextIdx = 0;
-        let useFallbackClock = false;
-        let fallbackStart = 0;
-
-        try {
-          audio.currentTime = AUDIO_START_OFFSET;
-          await audio.play();
-        } catch (err) {
-          useFallbackClock = true;
-          fallbackStart = performance.now();
-        }
-
-        function tick() {
-          const now = useFallbackClock
-            ? (performance.now() - fallbackStart) / 1000
-            : audio.currentTime - AUDIO_START_OFFSET;
-
-          while (nextIdx < placed.length && now >= placed[nextIdx].t) {
-            spawnWord(placed[nextIdx]);
-            nextIdx++;
-          }
-
-          if (nextIdx < placed.length) {
-            requestAnimationFrame(tick);
-          } else {
-            setTimeout(() => document.getElementById("stage").classList.add("pulse"), 600);
-          }
-        }
-
-        requestAnimationFrame(tick);
-      });
-    } else {
-      // Режим разметки таймингов (?sync=1)
-      startScreen.style.display = "none";
-      const syncUI = document.getElementById("sync-ui");
-      const syncInput = document.getElementById("sync-input");
-      const syncOutput = document.getElementById("sync-output");
-      const syncStart = document.getElementById("sync-start");
-      const syncStop = document.getElementById("sync-stop");
-      const syncCopy = document.getElementById("sync-copy");
-      const tapPad = document.getElementById("tap-pad");
-      const curWordEl = document.getElementById("cur-word");
-      const nextWordEl = document.getElementById("next-word");
-      const progressEl = document.getElementById("tap-progress");
-
-      syncUI.classList.add("active");
-
-      let words = [];
-      let idx = 0;
-      let recorded = [];
-      let recording = false;
-
-      function updatePad() {
-        progressEl.textContent = `${idx} / ${words.length}`;
-        curWordEl.textContent = words[idx] || "ГОТОВО!";
-        nextWordEl.textContent = words[idx + 1] ? `далее: ${words[idx + 1]}` : "конец";
-      }
-
-      function finishRecording() {
-        recording = false;
-        audio.pause();
-        const formatted = recorded
-          .map(item => `  { t: ${item.t}, w: ${JSON.stringify(item.w)} }`)
-          .join(",\n");
-        syncOutput.value = `const LYRICS_DATA = [\n${formatted}\n];`;
-      }
-
-      function registerTap() {
-        if (!recording || idx >= words.length) return;
-        const t = Number((audio.currentTime - AUDIO_START_OFFSET).toFixed(2));
-        recorded.push({ t: Math.max(0, t), w: words[idx] });
-        idx++;
-        updatePad();
-        if (idx >= words.length) {
-          finishRecording();
-        }
-      }
-
-      syncStart.addEventListener("click", async () => {
-        words = syncInput.value
-          .replace(/[^\p{L}\p{N}\s-]+/gu, " ")
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean);
-        if (words.length === 0) return;
-
-        idx = 0;
-        recorded = [];
-        recording = true;
-        tapPad.classList.add("active");
-        updatePad();
-
-        audio.currentTime = AUDIO_START_OFFSET;
-        audio.playbackRate = 0.5;
-        try {
-          await audio.play();
-        } catch (e) {
-          alert("Не найден файл song.mp3 рядом с index.html");
-        }
-      });
-
-      syncStop.addEventListener("click", finishRecording);
-
-      tapPad.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        registerTap();
-      });
-
-      window.addEventListener("keydown", (e) => {
-        if (e.code === "Space" && recording) {
-          e.preventDefault();
-          registerTap();
-        }
-      });
-
-      syncCopy.addEventListener("click", () => {
-        if (!syncOutput.value) return;
-        navigator.clipboard.writeText(syncOutput.value);
-        syncCopy.textContent = "Скопировано!";
-        setTimeout(() => (syncCopy.textContent = "Скопировать массив"), 1500);
-      });
-    }
-  </script>
+
+
+<!-- Положи mp3 рядом с index.html и назови его song.mp3 -->
+
+<audio id="audio" src="song.mp3" preload="auto"></audio>
+
+
+
+<div id="start-screen">
+
+<div class="play-badge">&lt;3</div>
+
+<div class="play-hint">[ нажми, чтобы включить ]</div>
+
+</div>
+
+
+
+<div id="stage">
+
+<div id="shape-box"></div>
+
+</div>
+
+
+
+<span id="measurer"></span>
+
+
+
+<!-- Режим разметки: открывается если дописать ?sync=1 к адресу -->
+
+<div id="sync-ui">
+
+<div class="sync-title">Режим разметки таймингов (?sync=1)</div>
+
+<div class="sync-desc">
+
+Вставь нужный фрагмент текста песни (слова разделяются пробелами или переносами).<br>
+Нажми «Начать запись» — включится song.mp3.<br>
+Жми <b>Пробел</b> (на ПК) или тапай по красной зоне (на телефоне) в момент каждого слова.<br>
+Скопируй готовый массив и вставь в <b>LYRICS_DATA</b> в коде.
+</div>
+
+<textarea id="sync-input" placeholder="Вставь сюда текст фрагмента песни..."></textarea>
+
+<div class="sync-controls">
+
+<button class="sync-btn" id="sync-start" type="button">Начать запись</button>
+
+<button class="sync-btn secondary" id="sync-stop" type="button">Стоп / Готово</button>
+
+<button class="sync-btn secondary" id="sync-copy" type="button">Скопировать массив</button>
+
+</div>
+
+<div id="tap-pad">
+
+<div id="tap-progress">0 / 0</div>
+
+<div id="cur-word">—</div>
+
+<div id="next-word">далее: —</div>
+
+</div>
+
+<textarea id="sync-output" readonly placeholder="Здесь появится готовый массив LYRICS_DATA..."></textarea>
+
+</div>
+
+
+
+<script>
+
+const LYRICS_DATA = [
+
+{ t: 9.61, w: "Тупая" },
+
+{ t: 10.05, w: "сука" },
+
+{ t: 10.42, w: "будто" },
+
+{ t: 10.79, w: "питекантроп" },
+
+{ t: 11.21, w: "На" },
+
+{ t: 11.53, w: "мне" },
+
+{ t: 11.68, w: "мобильный" },
+
+{ t: 11.94, w: "костюм" },
+
+{ t: 12.26, w: "это" },
+
+{ t: 12.36, w: "Гандам" },
+
+{ t: 12.79, w: "Барби" },
+
+{ t: 13.09, w: "как" },
+
+{ t: 13.18, w: "бэндо" },
+
+{ t: 13.48, w: "в" },
+
+{ t: 13.55, w: "ней" },
+
+{ t: 13.88, w: "вся" },
+
+{ t: 13.97, w: "моя" },
+
+{ t: 14.29, w: "банда" },
+
+{ t: 14.36, w: "Я" },
+
+{ t: 14.68, w: "поебал" },
+
+{ t: 14.96, w: "и" },
+
+{ t: 15.03, w: "съебал" },
+
+{ t: 15.31, w: "будто" },
+
+{ t: 15.38, w: "фантом" },
+
+{ t: 15.95, w: "эй" },
+
+{ t: 16.3, w: "Молодой" },
+
+{ t: 16.68, w: "Стиви" },
+
+{ t: 17.07, w: "Уандер" },
+
+{ t: 17.47, w: "эй" },
+
+{ t: 17.82, w: "Ты" },
+
+{ t: 17.92, w: "с" },
+
+{ t: 18.1, w: "членом" },
+
+{ t: 18.18, w: "во" },
+
+{ t: 18.49, w: "рту" },
+
+{ t: 18.55, w: "это" },
+
+{ t: 18.99, w: "мамбл" },
+
+{ t: 19.39, w: "эй" },
+
+{ t: 19.59, w: "Курим" },
+
+{ t: 20.06, w: "дурь" },
+
+{ t: 20.16, w: "дурим" },
+
+{ t: 20.24, w: "дур" },
+
+{ t: 20.92, w: "Иди" },
+
+{ t: 20.99, w: "на" },
+
+{ t: 21.06, w: "хуй" },
+
+{ t: 21.75, w: "гандон" },
+
+{ t: 22.16, w: "Тупая" },
+
+{ t: 22.44, w: "сука" },
+
+{ t: 22.85, w: "будто" },
+
+{ t: 23.23, w: "питекантроп" },
+
+{ t: 23.68, w: "На" },
+
+{ t: 23.86, w: "мне" },
+
+{ t: 24.09, w: "мобильный" },
+
+{ t: 24.37, w: "костюм" },
+
+{ t: 24.51, w: "это" },
+
+{ t: 24.84, w: "Гандам" },
+
+{ t: 25.24, w: "Барби" },
+
+{ t: 25.51, w: "как" },
+
+{ t: 25.62, w: "бэндо" },
+
+{ t: 25.87, w: "в" },
+
+{ t: 26, w: "ней" },
+
+{ t: 26.28, w: "вся" },
+
+{ t: 26.38, w: "моя" },
+
+{ t: 26.58, w: "банда" },
+
+{ t: 26.67, w: "Я" },
+
+{ t: 27.02, w: "поебал" },
+
+{ t: 27.23, w: "и" },
+
+{ t: 27.44, w: "съебал" },
+
+{ t: 27.56, w: "будто" },
+
+{ t: 27.75, w: "фантом" },
+
+{ t: 28.43, w: "эй" },
+
+{ t: 28.73, w: "Молодой" },
+
+{ t: 29.13, w: "Стиви" },
+
+{ t: 29.49, w: "Уандер" },
+
+{ t: 29.87, w: "эй" },
+
+{ t: 30.22, w: "Ты" },
+
+{ t: 30.36, w: "с" },
+
+{ t: 30.54, w: "членом" },
+
+{ t: 30.65, w: "во" },
+
+{ t: 31.05, w: "рту" },
+
+{ t: 31.26, w: "это" },
+
+{ t: 31.36, w: "мамбл" },
+
+{ t: 31.54, w: "эй" },
+
+{ t: 31.88, w: "Курим" },
+
+{ t: 32.04, w: "дурь" },
+
+{ t: 32.63, w: "дурим" },
+
+{ t: 32.75, w: "дур" },
+
+{ t: 33.37, w: "Иди" },
+
+{ t: 33.53, w: "на" },
+
+{ t: 33.6, w: "хуй" },
+
+{ t: 34.21, w: "гандон" },
+
+{ t: 34.6, w: "Молодой" },
+
+{ t: 34.85, w: "Гон" },
+
+{ t: 34.99, w: "Фладд" },
+
+{ t: 35.46, w: "У" },
+
+{ t: 35.62, w: "меня" },
+
+{ t: 35.78, w: "шлюх" },
+
+{ t: 35.94, w: "склад" },
+
+{ t: 36.18, w: "Выебал" },
+
+{ t: 36.48, w: "твой" },
+
+{ t: 36.67, w: "сквад" },
+
+{ t: 36.9, w: "Сунул" },
+
+{ t: 37.09, w: "руку" },
+
+{ t: 37.28, w: "снял" },
+
+{ t: 37.46, w: "клад" },
+
+{ t: 37.71, w: "Ненаход" },
+
+{ t: 38.08, w: "как" },
+
+{ t: 38.26, w: "так" },
+
+{ t: 38.5, w: "Иди" },
+
+{ t: 38.7, w: "на" },
+
+{ t: 38.82, w: "хуй" },
+
+{ t: 38.9, w: "мудак" },
+
+{ t: 39.06, w: "Я" },
+
+{ t: 39.61, w: "стреляю" },
+
+{ t: 39.8, w: "Бах" },
+
+{ t: 40.01, w: "бах" },
+
+{ t: 40.27, w: "Ты" },
+
+{ t: 40.41, w: "базаришь" },
+
+{ t: 40.59, w: "Ква" },
+
+{ t: 40.85, w: "ква" },
+
+{ t: 41.14, w: "Мне" },
+
+{ t: 41.25, w: "нужна" },
+
+{ t: 41.5, w: "шкура" },
+
+{ t: 41.66, w: "щас" },
+
+{ t: 41.77, w: "каменный" },
+
+{ t: 41.99, w: "век" },
+
+{ t: 42.38, w: "Сунул" },
+
+{ t: 42.55, w: "в" },
+
+{ t: 42.71, w: "пещеру" },
+
+{ t: 42.87, w: "свой" },
+
+{ t: 43.08, w: "каменный" },
+
+{ t: 43.16, w: "хер" },
+
+{ t: 43.27, w: "Фотки" },
+
+{ t: 44.05, w: "летят" },
+
+{ t: 44.42, w: "ко" },
+
+{ t: 44.68, w: "мне" },
+
+{ t: 45, w: "прямо" },
+
+{ t: 45.11, w: "в" },
+
+{ t: 45.3, w: "директ" },
+
+{ t: 45.5, w: "Стоп" },
+
+{ t: 45.87, w: "ей" },
+
+{ t: 46.01, w: "даже" },
+
+{ t: 46.24, w: "17-ти" },
+
+{ t: 46.65, w: "нет" },
+
+{ t: 47.05, w: "Воу" },
+
+{ t: 47.44, w: "воу" },
+
+{ t: 47.81, w: "воу" },
+
+{ t: 48.21, w: "воу" },
+
+{ t: 48.61, w: "Я" },
+
+{ t: 48.79, w: "мохнатый" },
+
+{ t: 48.98, w: "мамонт" },
+
+{ t: 49.17, w: "покажи" },
+
+{ t: 49.39, w: "мне" },
+
+{ t: 49.57, w: "свой" },
+
+{ t: 49.76, w: "флоу" },
+
+{ t: 50.2, w: "С" },
+
+{ t: 50.39, w: "пулемёта" },
+
+{ t: 50.58, w: "пули" },
+
+{ t: 50.74, w: "поливаю" },
+
+{ t: 50.93, w: "в" },
+
+{ t: 51.1, w: "ебло" },
+
+{ t: 51.32, w: "Пидор" },
+
+{ t: 52, w: "пиздит" },
+
+{ t: 52.34, w: "но" },
+
+{ t: 52.63, w: "на" },
+
+{ t: 52.82, w: "деле" },
+
+{ t: 52.93, w: "ссыкло" },
+
+{ t: 53.32, w: "Пидор" },
+
+{ t: 53.54, w: "базарит" },
+
+{ t: 53.82, w: "как" },
+
+{ t: 54.22, w: "сучка" },
+
+{ t: 54.39, w: "эй" },
+
+{ t: 54.86, w: "Сука" },
+
+{ t: 55.2, w: "захлопни" },
+
+{ t: 55.6, w: "ебучку" },
+
+{ t: 55.96, w: "эй" },
+
+{ t: 56.43, w: "Рэп-каннибал" },
+
+{ t: 56.79, w: "я" },
+
+{ t: 57.15, w: "ебал" },
+
+{ t: 57.54, w: "это" },
+
+{ t: 57.91, w: "мясо" },
+
+{ t: 58.21, w: "Но" },
+
+{ t: 58.31, w: "я" },
+
+{ t: 58.45, w: "не" },
+
+{ t: 58.63, w: "про" },
+
+{ t: 58.74, w: "твою" },
+
+{ t: 58.9, w: "пизду" },
+
+{ t: 59.15, w: "м" },
+
+{ t: 59.29, w: "Что" },
+
+{ t: 59.57, w: "м" }
+
+];
+
+
+
+// Если трек должен стартовать не с 0-й секунды, укажи секунду:
+
+const AUDIO_START_OFFSET = 3;
+
+
+
+const audio = document.getElementById("audio");
+
+const startScreen = document.getElementById("start-screen");
+
+const shapeBox = document.getElementById("shape-box");
+
+const measurer = document.getElementById("measurer");
+
+const tones = ["t1", "t2", "t3"];
+
+
+
+const isSyncMode = new URLSearchParams(window.location.search).get("sync") === "1";
+
+
+
+function measureWidth(text, fontSize) {
+
+measurer.style.fontSize = `${fontSize}px`;
+
+measurer.textContent = text;
+
+return measurer.getBoundingClientRect().width;
+
+}
+
+
+
+// Векторная маска для "<" с ровной горизонтальной нижней чертой
+
+function createLessMask(width, height) {
+
+const canvas = document.createElement("canvas");
+
+canvas.width = width;
+
+canvas.height = height;
+
+const ctx = canvas.getContext("2d");
+
+
+
+const stroke = height * 0.145;
+
+
+
+ctx.strokeStyle = "#ffffff";
+
+ctx.lineWidth = stroke;
+
+ctx.lineCap = "round";
+
+ctx.lineJoin = "miter";
+
+ctx.miterLimit = 6;
+
+
+
+ctx.beginPath();
+
+ctx.moveTo(width * 0.39, height * 0.21);
+
+ctx.lineTo(width * 0.09, height * 0.78);
+
+ctx.lineTo(width * 0.43, height * 0.78);
+
+ctx.stroke();
+
+
+
+return ctx.getImageData(0, 0, width, height).data;
+
+}
+
+
+
+// Векторная маска для "3" с чётким отступом справа от "<"
+
+function createThreeMask(width, height) {
+
+const canvas = document.createElement("canvas");
+
+canvas.width = width;
+
+canvas.height = height;
+
+const ctx = canvas.getContext("2d");
+
+
+
+const stroke = height * 0.145;
+
+
+
+ctx.strokeStyle = "#ffffff";
+
+ctx.lineWidth = stroke;
+
+ctx.lineCap = "round";
+
+ctx.lineJoin = "round";
+
+
+
+ctx.beginPath();
+
+ctx.moveTo(width * 0.61, height * 0.24);
+
+ctx.bezierCurveTo(
+
+width * 0.66, height * 0.12,
+
+width * 0.89, height * 0.13,
+
+width * 0.89, height * 0.31
+
+);
+
+ctx.bezierCurveTo(
+
+width * 0.89, height * 0.43,
+
+width * 0.79, height * 0.49,
+
+width * 0.68, height * 0.49
+
+);
+
+ctx.bezierCurveTo(
+
+width * 0.81, height * 0.49,
+
+width * 0.91, height * 0.56,
+
+width * 0.91, height * 0.69
+
+);
+
+ctx.bezierCurveTo(
+
+width * 0.91, height * 0.86,
+
+width * 0.66, height * 0.87,
+
+width * 0.60, height * 0.75
+
+);
+
+ctx.stroke();
+
+
+
+return ctx.getImageData(0, 0, width, height).data;
+
+}
+
+
+
+// Горизонтальные отрезки внутри маски на высоте y
+
+function getMaskSegments(data, width, height, y) {
+
+const row = Math.round(y);
+
+if (row < 0 || row >= height) return [];
+
+
+
+const segments = [];
+
+let inSpan = false;
+
+let startX = 0;
+
+
+
+for (let x = 0; x < width; x++) {
+
+const alpha = data[(row * width + x) * 4 + 3];
+
+if (alpha > 128 && !inSpan) {
+
+inSpan = true;
+
+startX = x;
+
+} else if (alpha <= 128 && inSpan) {
+
+inSpan = false;
+
+if (x - startX >= 8) segments.push([startX, x]);
+
+}
+
+}
+
+if (inSpan && width - startX >= 8) {
+
+segments.push([startX, width]);
+
+}
+
+return segments;
+
+}
+
+
+
+// Укладка слов в маски "<" и "3" при заданном размере шрифта
+
+function tryPackWords(words, maskLeft, maskRight, width, height, fontSize) {
+
+const rowStep = fontSize * 1.15;
+
+const minGap = fontSize * 0.34;
+
+const segments = [];
+
+
+
+for (const mask of [maskLeft, maskRight]) {
+
+for (let y = fontSize * 0.6; y < height - fontSize * 0.6; y += rowStep) {
+
+const segs = getMaskSegments(mask, width, height, y);
+
+for (const [l, r] of segs) {
+
+segments.push({ l, r, y });
+
+}
+
+}
+
+}
+
+
+
+const placed = [];
+
+let wIdx = 0;
+
+let segIdx = 0;
+
+
+
+while (wIdx < words.length && segIdx < segments.length) {
+
+const seg = segments[segIdx];
+
+const segW = seg.r - seg.l;
+
+const rowItems = [];
+
+let usedW = 0;
+
+
+
+while (wIdx < words.length) {
+
+const wordText = words[wIdx].w;
+
+const ww = measureWidth(wordText, fontSize);
+
+const needed = rowItems.length === 0 ? ww : usedW + minGap + ww;
+
+
+
+if (needed <= segW) {
+
+rowItems.push({ ...words[wIdx], width: ww, fontSize });
+
+usedW = needed;
+
+wIdx++;
+
+} else {
+
+break;
+
+}
+
+}
+
+
+
+if (rowItems.length > 0) {
+
+if (rowItems.length === 1) {
+
+const it = rowItems[0];
+
+placed.push({
+
+...it,
+
+x: seg.l + (segW - it.width) / 2,
+
+y: seg.y
+
+});
+
+} else {
+
+const totalW = rowItems.reduce((s, it) => s + it.width, 0);
+
+const maxGap = fontSize * 1.1;
+
+let gap = (segW - totalW) / (rowItems.length - 1);
+
+let curX = seg.l;
+
+
+
+if (gap > maxGap) {
+
+gap = maxGap;
+
+curX = seg.l + (segW - (totalW + gap * (rowItems.length - 1))) / 2;
+
+}
+
+
+
+for (const it of rowItems) {
+
+placed.push({ ...it, x: curX, y: seg.y });
+
+curX += it.width + gap;
+
+}
+
+}
+
+}
+
+
+
+segIdx++;
+
+}
+
+
+
+return wIdx === words.length ? placed : null;
+
+}
+
+
+
+function buildShapeLayout(words) {
+
+const vw = window.innerWidth;
+
+const vh = window.innerHeight;
+
+
+
+const maxW = Math.min(vw * 0.94, 720);
+
+const maxH = Math.min(vh * 0.72, 420);
+
+let boxW = maxW;
+
+let boxH = boxW / 1.72;
+
+
+
+if (boxH > maxH) {
+
+boxH = maxH;
+
+boxW = boxH * 1.72;
+
+}
+
+
+
+boxW = Math.round(boxW);
+
+boxH = Math.round(boxH);
+
+
+
+shapeBox.style.width = `${boxW}px`;
+
+shapeBox.style.height = `${boxH}px`;
+
+
+
+const maskLeft = createLessMask(boxW, boxH);
+
+const maskRight = createThreeMask(boxW, boxH);
+
+
+
+let lo = 2.5;
+
+let hi = 22.0;
+
+let best = null;
+
+
+
+for (let i = 0; i < 16; i++) {
+
+const mid = (lo + hi) / 2;
+
+const attempt = tryPackWords(words, maskLeft, maskRight, boxW, boxH, mid);
+
+if (attempt) {
+
+best = attempt;
+
+lo = mid;
+
+} else {
+
+hi = mid;
+
+}
+
+}
+
+
+
+return best || [];
+
+}
+
+
+
+function spawnWord(item) {
+
+const el = document.createElement("span");
+
+const tone = tones[Math.floor(Math.random() * tones.length)];
+
+el.className = `word ${tone}`;
+
+el.textContent = item.w;
+
+el.style.left = `${item.x.toFixed(1)}px`;
+
+el.style.top = `${item.y.toFixed(1)}px`;
+
+el.style.fontSize = `${item.fontSize.toFixed(2)}px`;
+
+shapeBox.appendChild(el);
+
+
+
+requestAnimationFrame(() => {
+
+el.classList.add("born");
+
+setTimeout(() => el.classList.add("settled"), 110);
+
+});
+
+}
+
+
+
+// Основной режим воспроизведения
+
+if (!isSyncMode) {
+
+let started = false;
+
+
+
+startScreen.addEventListener("click", async () => {
+
+if (started) return;
+
+started = true;
+
+startScreen.classList.add("hidden");
+
+
+
+const placed = buildShapeLayout(LYRICS_DATA);
+
+let nextIdx = 0;
+
+let useFallbackClock = false;
+
+let fallbackStart = 0;
+
+
+
+try {
+
+audio.currentTime = AUDIO_START_OFFSET;
+
+await audio.play();
+
+} catch (err) {
+
+useFallbackClock = true;
+
+fallbackStart = performance.now();
+
+}
+
+
+
+function tick() {
+
+const now = useFallbackClock
+
+? (performance.now() - fallbackStart) / 1000
+
+: audio.currentTime - AUDIO_START_OFFSET;
+
+
+
+while (nextIdx < placed.length && now >= placed[nextIdx].t) {
+
+spawnWord(placed[nextIdx]);
+
+nextIdx++;
+
+}
+
+
+
+if (nextIdx < placed.length) {
+
+requestAnimationFrame(tick);
+
+} else {
+
+setTimeout(() => shapeBox.classList.add("pulse"), 600);
+
+}
+
+}
+
+
+
+requestAnimationFrame(tick);
+
+});
+
+} else {
+
+// Режим разметки таймингов (?sync=1)
+
+startScreen.style.display = "none";
+
+const syncUI = document.getElementById("sync-ui");
+
+const syncInput = document.getElementById("sync-input");
+
+const syncOutput = document.getElementById("sync-output");
+
+const syncStart = document.getElementById("sync-start");
+
+const syncStop = document.getElementById("sync-stop");
+
+const syncCopy = document.getElementById("sync-copy");
+
+const tapPad = document.getElementById("tap-pad");
+
+const curWordEl = document.getElementById("cur-word");
+
+const nextWordEl = document.getElementById("next-word");
+
+const progressEl = document.getElementById("tap-progress");
+
+
+
+syncUI.classList.add("active");
+
+
+
+let words = [];
+
+let idx = 0;
+
+let recorded = [];
+
+let recording = false;
+
+
+
+function updatePad() {
+
+progressEl.textContent = `${idx} / ${words.length}`;
+
+curWordEl.textContent = words[idx] || "ГОТОВО!";
+
+nextWordEl.textContent = words[idx + 1] ? `далее: ${words[idx + 1]}` : "конец";
+
+}
+
+
+
+function finishRecording() {
+
+recording = false;
+
+audio.pause();
+
+const formatted = recorded
+
+.map(item => ` { t: ${item.t}, w: ${JSON.stringify(item.w)} }`)
+
+.join(",\n");
+
+syncOutput.value = `const LYRICS_DATA = [\n${formatted}\n];`;
+
+}
+
+
+
+function registerTap() {
+
+if (!recording || idx >= words.length) return;
+
+const t = Number((audio.currentTime - AUDIO_START_OFFSET).toFixed(2));
+
+recorded.push({ t: Math.max(0, t), w: words[idx] });
+
+idx++;
+
+updatePad();
+
+if (idx >= words.length) {
+
+finishRecording();
+
+}
+
+}
+
+
+
+syncStart.addEventListener("click", async () => {
+
+words = syncInput.value
+
+.replace(/[^\p{L}\p{N}\s-]+/gu, " ")
+
+.trim()
+
+.split(/\s+/)
+
+.filter(Boolean);
+
+if (words.length === 0) return;
+
+
+
+idx = 0;
+
+recorded = [];
+
+recording = true;
+
+tapPad.classList.add("active");
+
+updatePad();
+
+
+
+audio.currentTime = AUDIO_START_OFFSET;
+
+audio.playbackRate = 0.5;
+
+try {
+
+await audio.play();
+
+} catch (e) {
+
+alert("Не найден файл song.mp3 рядом с index.html");
+
+}
+
+});
+
+
+
+syncStop.addEventListener("click", finishRecording);
+
+
+
+tapPad.addEventListener("pointerdown", (e) => {
+
+e.preventDefault();
+
+registerTap();
+
+});
+
+
+
+window.addEventListener("keydown", (e) => {
+
+if (e.code === "Space" && recording) {
+
+e.preventDefault();
+
+registerTap();
+
+}
+
+});
+
+
+
+syncCopy.addEventListener("click", () => {
+
+if (!syncOutput.value) return;
+
+navigator.clipboard.writeText(syncOutput.value);
+
+syncCopy.textContent = "Скопировано!";
+
+setTimeout(() => (syncCopy.textContent = "Скопировать массив"), 1500);
+
+});
+
+}
+
+</script>
+
 </body>
+
 </html>
